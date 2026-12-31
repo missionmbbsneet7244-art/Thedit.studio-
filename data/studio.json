@@ -1,0 +1,259 @@
+{
+  "admin": null,
+  "settings": {
+    "brandName": "THEDIT.STUDIO",
+    "tagline": "Where Creativity Meets Digital Art.",
+    "subtitle": "Creative Digital Studio.",
+    "logoMediaId": null,
+    "logoUrl": null,
+    "heroTitle": "THEDIT.STUDIO",
+    "heroLead": "A creative digital studio crafting cinematic video edits, visual identities, motion graphics, websites, and digital artwork.",
+    "heroCtaText": "Explore Projects",
+    "heroBannerMediaId": null,
+    "heroBannerUrl": null,
+    "heroBannerKind": null,
+    "studioIntroTitle": "Built for visual precision and quiet impact.",
+    "studioIntroText": "We partner with creators, brands, and founders to shape distinct digital experiences. Every frame, layout, and motion sequence is composed from first principles with no visual noise.",
+    "aboutHeading": "About the Studio",
+    "aboutBody": "THEDIT.STUDIO is a creative digital studio focused on transforming ideas into visually compelling experiences. From cinematic edits to modern digital designs, every project reflects creativity, precision and attention to detail.",
+    "aboutNote": "Selected commissions, brand systems, and motion direction produced directly inside the studio.",
+    "contactHeading": "Connect on Instagram",
+    "contactSubtitle": "For collaborations, commissions, and creative enquiries, reach out directly on Instagram.",
+    "contactEmail": "hello@thedit.studio",
+    "instagramUrl": "https://www.instagram.com/thedit.studio.7/",
+    "secondaryInstagramUrl": "https://www.instagram.com/lekh_7244/",
+    "youtubeUrl": "https://youtube.com/",
+    "footerTagline": "Creative Digital Studio.",
+    "footerCopyright": "© 2026 THEDIT.STUDIO. All Rights Reserved.",
+    "protectionNotice": "Protected Creative Content © THEDIT.STUDIO. Unauthorized screenshots, screen recording, downloading, copying or redistribution are strictly prohibited.",
+    "watermarkText": "THEDIT.STUDIO"
+  },
+  "categories": [
+    {
+      "id": "cat_video-editing",
+      "name": "Video Editing",
+      "slug": "video-editing",
+      "sortOrder": 0,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    },
+    {
+      "id": "cat_graphic-designing",
+      "name": "Graphic Designing",
+      "slug": "graphic-designing",
+      "sortOrder": 1,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    },
+    {
+      "id": "cat_website-development",
+      "name": "Website Development",
+      "slug": "website-development",
+      "sortOrder": 2,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    },
+    {
+      "id": "cat_motion-graphics",
+      "name": "Motion Graphics",
+      "slug": "motion-graphics",
+      "sortOrder": 3,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    },
+    {
+      "id": "cat_branding",
+      "name": "Branding",
+      "slug": "branding",
+      "sortOrder": 4,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    },
+    {
+      "id": "cat_ai-creations",
+      "name": "AI Creations",
+      "slug": "ai-creations",
+      "sortOrder": 5,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    },
+    {
+      "id": "cat_digital-artwork",
+      "name": "Digital Artwork",
+      "slug": "digital-artwork",
+      "sortOrder": 6,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    },
+    {
+      "id": "cat_other-projects",
+      "name": "Other Projects",
+      "slug": "other-projects",
+      "sortOrder": 7,
+      "createdAt": "2026-12-31T10:28:19.752Z"
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj_bennebae_reel",
+      "title": "Ready-to-Upload Reel — Designed Personally for You, BenneBae",
+      "slug": "ready-to-upload-reel-bennebae",
+      "categoryId": "cat_video-editing",
+      "categoryName": "Video Editing",
+      "description": "A custom-crafted vertical reel designed personally for BenneBae — pairing an illustrated South Indian filter coffee pour sequence with a seamless storefront reveal showcasing Dosa, Idli, and authentic Filter Coffee. Delivered ready to upload.",
+      "client": "BenneBae",
+      "deliverables": "Vertical Reel Edit, Motion Transition, Illustrated Sequence, Sound Sync",
+      "createdDate": "2026-12-31",
+      "thumbnailMediaId": "med_bennebae_reel",
+      "galleryMediaIds": [
+        "med_bennebae_reel"
+      ],
+      "featured": true,
+      "status": "published",
+      "visibility": "public",
+      "watermarkEnabled": true,
+      "sortOrder": 0,
+      "viewCount": 4,
+      "createdAt": "2026-12-31T10:39:56.331Z",
+      "updatedAt": "2026-12-31T10:39:56.331Z"
+    },
+    {
+      "id": "prj_bennebae_carousel",
+      "title": "BenneBae — 5-Slide Instagram Carousel Folder",
+      "slug": "bennebae-instagram-carousel",
+      "categoryId": "cat_graphic-designing",
+      "categoryName": "Graphic Designing",
+      "description": "A cohesive 5-slide Instagram carousel folder designed personally for BenneBae (Bharat Nagar Square, Nagpur) — organized in sequence from the Welcome cover to Ghee Podi Idli, Filter Coffee, Medu Vada, and Benne Dosa. Ready to swipe and post.",
+      "client": "BenneBae",
+      "deliverables": "5-Slide Carousel Folder, Social Poster Design, Campaign Art Direction",
+      "createdDate": "2026-12-31",
+      "thumbnailMediaId": "med_bennebae_slide_1",
+      "galleryMediaIds": [
+        "med_bennebae_slide_1",
+        "med_bennebae_slide_2",
+        "med_bennebae_slide_3",
+        "med_bennebae_slide_4",
+        "med_bennebae_slide_5"
+      ],
+      "featured": true,
+      "status": "published",
+      "visibility": "public",
+      "watermarkEnabled": true,
+      "sortOrder": 1,
+      "viewCount": 1,
+      "createdAt": "2026-12-31T10:49:44.944Z",
+      "updatedAt": "2026-12-31T10:49:44.944Z"
+    }
+  ],
+  "media": [
+    {
+      "id": "med_bennebae_slide_5",
+      "originalFilename": "05-BenneBae-Benne-Dosa.png",
+      "mimeType": "image/png",
+      "kind": "image",
+      "sizeBytes": 983210,
+      "width": 1080,
+      "height": 1350,
+      "isPublicAsset": false,
+      "caption": "Slide 5 — Benne Dosa",
+      "createdAt": "2026-12-31T10:49:44.944Z",
+      "originalFilenameSafe": "med_bennebae_slide_5.png",
+      "previewFilenameSafe": "med_bennebae_slide_5_prev.webp",
+      "watermarkedFilenameSafe": "med_bennebae_slide_5_wm.webp",
+      "watermarkTextUsed": "THEDIT.STUDIO"
+    },
+    {
+      "id": "med_bennebae_slide_4",
+      "originalFilename": "04-BenneBae-Medu-Vada.png",
+      "mimeType": "image/png",
+      "kind": "image",
+      "sizeBytes": 868845,
+      "width": 1080,
+      "height": 1350,
+      "isPublicAsset": false,
+      "caption": "Slide 4 — Medu Vada Date",
+      "createdAt": "2026-12-31T10:49:44.944Z",
+      "originalFilenameSafe": "med_bennebae_slide_4.png",
+      "previewFilenameSafe": "med_bennebae_slide_4_prev.webp",
+      "watermarkedFilenameSafe": "med_bennebae_slide_4_wm.webp",
+      "watermarkTextUsed": "THEDIT.STUDIO"
+    },
+    {
+      "id": "med_bennebae_slide_3",
+      "originalFilename": "03-BenneBae-Filter-Coffee.png",
+      "mimeType": "image/png",
+      "kind": "image",
+      "sizeBytes": 685780,
+      "width": 1080,
+      "height": 1350,
+      "isPublicAsset": false,
+      "caption": "Slide 3 — Filter Coffee",
+      "createdAt": "2026-12-31T10:49:44.944Z",
+      "originalFilenameSafe": "med_bennebae_slide_3.png",
+      "previewFilenameSafe": "med_bennebae_slide_3_prev.webp",
+      "watermarkedFilenameSafe": "med_bennebae_slide_3_wm.webp",
+      "watermarkTextUsed": "THEDIT.STUDIO"
+    },
+    {
+      "id": "med_bennebae_slide_2",
+      "originalFilename": "02-BenneBae-Ghee-Podi-Idli.png",
+      "mimeType": "image/png",
+      "kind": "image",
+      "sizeBytes": 1081333,
+      "width": 1080,
+      "height": 1350,
+      "isPublicAsset": false,
+      "caption": "Slide 2 — Ghee Podi Idli",
+      "createdAt": "2026-12-31T10:49:44.944Z",
+      "originalFilenameSafe": "med_bennebae_slide_2.png",
+      "previewFilenameSafe": "med_bennebae_slide_2_prev.webp",
+      "watermarkedFilenameSafe": "med_bennebae_slide_2_wm.webp",
+      "watermarkTextUsed": "THEDIT.STUDIO"
+    },
+    {
+      "id": "med_bennebae_slide_1",
+      "originalFilename": "01-BenneBae-Welcome-Cover.png",
+      "mimeType": "image/png",
+      "kind": "image",
+      "sizeBytes": 389970,
+      "width": 1080,
+      "height": 1350,
+      "isPublicAsset": false,
+      "caption": "Slide 1 — Welcome to BenneBae (Cover)",
+      "createdAt": "2026-12-31T10:49:44.944Z",
+      "originalFilenameSafe": "med_bennebae_slide_1.png",
+      "previewFilenameSafe": "med_bennebae_slide_1_prev.webp",
+      "watermarkedFilenameSafe": "med_bennebae_slide_1_wm.webp",
+      "watermarkTextUsed": "THEDIT.STUDIO"
+    },
+    {
+      "id": "med_bennebae_reel",
+      "originalFilename": "BenneBae-Filter-Coffee-Reel.mp4",
+      "mimeType": "video/mp4",
+      "kind": "video",
+      "sizeBytes": 5314298,
+      "isPublicAsset": false,
+      "caption": "Ready-to-upload vertical reel designed personally for BenneBae",
+      "createdAt": "2026-12-31T10:39:56.331Z",
+      "originalFilenameSafe": "med_bennebae_reel.mp4",
+      "previewFilenameSafe": null,
+      "watermarkedFilenameSafe": null
+    }
+  ],
+  "inquiries": [],
+  "analytics": {
+    "totalVisits": 10,
+    "dailyVisits": {
+      "2026-12-31": 10
+    },
+    "seenVisitors": {
+      "2026-12-31": [
+        "3202d92d97b02165",
+        "b659ce60f0ba2b62",
+        "0051ef35f9e182d2",
+        "d050866d2d4b1917",
+        "6cd297c3efaf04d5",
+        "fc8ea94413da3bb1",
+        "f2c4876031df9d04",
+        "77c5e31f4f8444e1",
+        "ffaf88ff27becc90",
+        "5f8ccbbe31a76815"
+      ]
+    }
+  },
+  "seededBenneBaeReel": true,
+  "seededBenneBaeCarousel": true
+}

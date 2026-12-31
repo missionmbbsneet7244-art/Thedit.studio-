@@ -1,0 +1,6 @@
+{
+  "name": "THEDIT.STUDIO",
+  "description": "Where Creativity Meets Digital Art. A premium creative studio portfolio with protected media delivery and an admin-only management system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
