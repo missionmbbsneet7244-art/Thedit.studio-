@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowDown,
   ArrowUp,
   Eye,
@@ -8,12 +9,14 @@ import {
   Image as ImageIcon,
   Pencil,
   Plus,
+  RotateCcw,
   Star,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { apiRequest, formatBytes, formatDate } from '../../lib/api.ts';
+import { replaceMediaFile, uploadMediaFile } from '../../lib/upload.ts';
 import type { Category, MediaAsset, Project, ProjectStatus, ProjectVisibility } from '../../types.ts';
 
 interface ProjectManagerProps {
@@ -40,6 +43,14 @@ interface DraftFormState {
   galleryAssets: MediaAsset[];
 }
 
+interface UploadQueueItem {
+  key: string;
+  file: File;
+  progress: number;
+  status: 'uploading' | 'error';
+  error?: string;
+}
+
 const emptyForm = (defaultCatId: string): DraftFormState => ({
   title: '',
   categoryId: defaultCatId,
@@ -63,8 +74,9 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
   onRefresh,
 }) => {
   const [editing, setEditing] = useState<DraftFormState | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
   const [replacingId, setReplacingId] = useState<string | null>(null);
+  const [replaceProgress, setReplaceProgress] = useState<number>(0);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,15 +84,19 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const replaceTargetIdRef = useRef<string | null>(null);
 
+  const isUploading = uploadQueue.some((item) => item.status === 'uploading') || Boolean(replacingId);
+
   const openNew = () => {
     setError(null);
     setStatusMessage(null);
+    setUploadQueue([]);
     setEditing(emptyForm(categories[0]?.id || ''));
   };
 
   const openEdit = (project: Project) => {
     setError(null);
     setStatusMessage(null);
+    setUploadQueue([]);
     setEditing({
       id: project.id,
       title: project.title,
@@ -99,34 +115,59 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
     });
   };
 
-  const handleUploadFiles = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0 || !editing) return;
-    setUploading(true);
-    setError(null);
+  const runSingleUpload = async (key: string, file: File) => {
+    setUploadQueue((prev) =>
+      prev.map((q) => (q.key === key ? { ...q, progress: 0, status: 'uploading', error: undefined } : q))
+    );
     try {
-      const formData = new FormData();
-      Array.from(fileList).forEach((file) => formData.append('files', file));
-      const res = await apiRequest<{ media: MediaAsset[] }>(
-        '/api/admin/media/upload',
-        { method: 'POST', body: formData },
-        token
-      );
+      const asset = await uploadMediaFile(file, token, {
+        onProgress: (pct) => {
+          setUploadQueue((prev) => prev.map((q) => (q.key === key ? { ...q, progress: pct } : q)));
+        },
+      });
       setEditing((prev) => {
         if (!prev) return prev;
-        const nextAssets = [...prev.galleryAssets, ...res.media];
-        const nextIds = [...prev.galleryMediaIds, ...res.media.map((m) => m.id)];
         return {
           ...prev,
-          galleryAssets: nextAssets,
-          galleryMediaIds: nextIds,
-          thumbnailMediaId: prev.thumbnailMediaId || res.media[0]?.id || null,
+          galleryAssets: [...prev.galleryAssets, asset],
+          galleryMediaIds: [...prev.galleryMediaIds, asset.id],
+          thumbnailMediaId: prev.thumbnailMediaId || asset.id,
         };
       });
+      setUploadQueue((prev) => prev.filter((q) => q.key !== key));
+      setStatusMessage(`"${file.name}" uploaded and permanently stored.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed.');
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      setUploadQueue((prev) =>
+        prev.map((q) =>
+          q.key === key
+            ? {
+                ...q,
+                status: 'error',
+                error: err instanceof Error ? err.message : 'Upload failed. Please retry.',
+              }
+            : q
+        )
+      );
+    }
+  };
+
+  const handleUploadFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0 || !editing) return;
+    setError(null);
+    setStatusMessage(null);
+    const files = Array.from(fileList);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+
+    const entries: UploadQueueItem[] = files.map((file) => ({
+      key: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      file,
+      progress: 0,
+      status: 'uploading',
+    }));
+    setUploadQueue((prev) => [...prev, ...entries]);
+
+    for (const entry of entries) {
+      await runSingleUpload(entry.key, entry.file);
     }
   };
 
@@ -134,29 +175,25 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
     const targetId = replaceTargetIdRef.current;
     if (!file || !targetId) return;
     setReplacingId(targetId);
+    setReplaceProgress(0);
     setError(null);
     setStatusMessage(null);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await apiRequest<{ media: MediaAsset }>(
-        `/api/admin/media/${targetId}/replace`,
-        { method: 'PUT', body: fd },
-        token
-      );
+      const updated = await replaceMediaFile(targetId, file, token, (pct) => setReplaceProgress(pct));
       setEditing((prev) => {
         if (!prev) return prev;
         return {
           ...prev,
-          galleryAssets: prev.galleryAssets.map((m) => (m.id === targetId ? res.media : m)),
+          galleryAssets: prev.galleryAssets.map((m) => (m.id === targetId ? updated : m)),
         };
       });
       await onRefresh();
-      setStatusMessage('Original media file replaced with audio and quality preserved.');
+      setStatusMessage(`"${file.name}" permanently replaced with original quality and audio preserved.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to replace media file.');
     } finally {
       setReplacingId(null);
+      setReplaceProgress(0);
       replaceTargetIdRef.current = null;
       if (replaceInputRef.current) replaceInputRef.current.value = '';
     }
@@ -183,16 +220,18 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
         galleryMediaIds: editing.galleryMediaIds,
       };
       if (editing.id) {
-        await apiRequest(`/api/admin/projects/${editing.id}`, {
-          method: 'PUT',
-          body: JSON.stringify(payload),
-        }, token);
+        await apiRequest(
+          `/api/admin/projects/${editing.id}`,
+          { method: 'PUT', body: JSON.stringify(payload) },
+          token
+        );
         setStatusMessage('Project updated.');
       } else {
-        await apiRequest('/api/admin/projects', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        }, token);
+        await apiRequest(
+          '/api/admin/projects',
+          { method: 'POST', body: JSON.stringify(payload) },
+          token
+        );
         setStatusMessage('Project created.');
       }
       setEditing(null);
@@ -206,10 +245,11 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
 
   const handleQuickPatch = async (project: Project, patch: Partial<Project>) => {
     try {
-      await apiRequest(`/api/admin/projects/${project.id}`, {
-        method: 'PUT',
-        body: JSON.stringify(patch),
-      }, token);
+      await apiRequest(
+        `/api/admin/projects/${project.id}`,
+        { method: 'PUT', body: JSON.stringify(patch) },
+        token
+      );
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update project.');
@@ -233,10 +273,11 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
     const [moved] = reordered.splice(index, 1);
     reordered.splice(nextIdx, 0, moved);
     try {
-      await apiRequest('/api/admin/projects/reorder', {
-        method: 'POST',
-        body: JSON.stringify({ orderedIds: reordered.map((p) => p.id) }),
-      }, token);
+      await apiRequest(
+        '/api/admin/projects/reorder',
+        { method: 'POST', body: JSON.stringify({ orderedIds: reordered.map((p) => p.id) }) },
+        token
+      );
       await onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reorder projects.');
@@ -301,8 +342,9 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
       )}
 
       {error && (
-        <div className="border border-zinc-700 bg-zinc-900/70 px-4 py-3 text-xs text-zinc-200" role="alert">
-          {error}
+        <div className="flex items-center gap-2 border border-zinc-700 bg-zinc-900/70 px-4 py-3 text-xs text-zinc-200" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0 text-zinc-300" />
+          <span>{error}</span>
         </div>
       )}
 
@@ -444,7 +486,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
               <div>
                 <p className="text-xs text-zinc-300">Project Images & Videos</p>
                 <p className="mt-0.5 text-[11px] text-zinc-500">
-                  Originals stay in private storage. Visitors only receive watermarked previews.
+                  Original files stay private with audio intact. Supports JPG, PNG, WebP, GIF, MP4, WebM, MOV.
                 </p>
               </div>
               <input
@@ -458,25 +500,76 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
               <input
                 ref={replaceInputRef}
                 type="file"
-                accept="video/mp4,video/webm,video/quicktime"
+                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
                 onChange={(e) => void handleReplaceFile(e.target.files?.[0])}
                 className="hidden"
               />
               <button
                 type="button"
-                disabled={uploading}
+                disabled={isUploading}
                 onClick={() => fileInputRef.current?.click()}
                 className="inline-flex items-center gap-2 border border-zinc-700 px-4 py-2 text-xs text-white transition-colors hover:border-white disabled:opacity-50"
               >
                 <Upload className="h-3.5 w-3.5" />
-                <span>{uploading ? 'Uploading...' : 'Upload Media'}</span>
+                <span>{isUploading ? 'Uploading...' : 'Upload Media'}</span>
               </button>
             </div>
+
+            {/* Live Upload Progress & Retry Queue */}
+            {uploadQueue.length > 0 && (
+              <div className="mt-4 space-y-2">
+                {uploadQueue.map((item) => (
+                  <div
+                    key={item.key}
+                    className="border border-zinc-800 bg-[#050505] px-4 py-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="truncate text-zinc-200">{item.file.name}</span>
+                      {item.status === 'uploading' ? (
+                        <span className="shrink-0 font-mono-tabular text-zinc-400">
+                          {item.progress >= 99 ? 'Confirming storage...' : `${item.progress}%`}
+                        </span>
+                      ) : (
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void runSingleUpload(item.key, item.file)}
+                            className="inline-flex items-center gap-1 border border-zinc-700 px-2.5 py-1 text-[11px] text-white hover:border-white"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Retry</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setUploadQueue((prev) => prev.filter((q) => q.key !== item.key))}
+                            className="text-zinc-500 hover:text-white"
+                            aria-label="Dismiss failed upload"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    {item.status === 'uploading' ? (
+                      <div className="mt-2 h-1 w-full bg-zinc-900">
+                        <div
+                          className="h-full bg-white transition-all duration-150"
+                          style={{ width: `${item.progress}%` }}
+                        />
+                      </div>
+                    ) : (
+                      <p className="mt-1.5 text-[11px] text-zinc-400">{item.error}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
             {editing.galleryAssets.length > 0 && (
               <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {editing.galleryAssets.map((media, idx) => {
                   const isThumb = editing.thumbnailMediaId === media.id;
+                  const unavailable = media.storageAvailable === false;
                   return (
                     <div key={media.id} className="border border-zinc-800 bg-[#050505] p-3">
                       <div className="flex items-center justify-between gap-2 pb-2">
@@ -493,8 +586,14 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                         </span>
                       </div>
 
-                      <div className="aspect-[16/10] overflow-hidden bg-zinc-950">
-                        {media.kind === 'video' ? (
+                      <div className="relative aspect-[16/10] overflow-hidden bg-zinc-950">
+                        {unavailable ? (
+                          <div className="flex h-full flex-col items-center justify-center px-3 text-center text-[11px] text-zinc-400">
+                            <AlertCircle className="mb-1.5 h-5 w-5 text-zinc-500" />
+                            <span>File unavailable in storage</span>
+                            <span className="mt-0.5 text-[10px] text-zinc-600">Use Re-upload below</span>
+                          </div>
+                        ) : media.kind === 'video' ? (
                           <video
                             src={media.previewUrl}
                             playsInline
@@ -512,6 +611,15 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                         )}
                       </div>
 
+                      {replacingId === media.id && (
+                        <div className="mt-2 h-1 w-full bg-zinc-900">
+                          <div
+                            className="h-full bg-white transition-all duration-150"
+                            style={{ width: `${replaceProgress}%` }}
+                          />
+                        </div>
+                      )}
+
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <button
@@ -525,19 +633,17 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                           >
                             {isThumb ? 'Thumbnail' : 'Set Thumbnail'}
                           </button>
-                          {media.kind === 'video' && (
-                            <button
-                              type="button"
-                              disabled={replacingId === media.id}
-                              onClick={() => {
-                                replaceTargetIdRef.current = media.id;
-                                replaceInputRef.current?.click();
-                              }}
-                              className="border border-zinc-800 px-2.5 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white disabled:opacity-50"
-                            >
-                              {replacingId === media.id ? 'Replacing...' : 'Re-upload'}
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            disabled={replacingId === media.id}
+                            onClick={() => {
+                              replaceTargetIdRef.current = media.id;
+                              replaceInputRef.current?.click();
+                            }}
+                            className="border border-zinc-800 px-2.5 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white disabled:opacity-50"
+                          >
+                            {replacingId === media.id ? `${replaceProgress}%` : 'Re-upload'}
+                          </button>
                         </div>
                         <div className="flex items-center gap-1">
                           <button
@@ -585,7 +691,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
             </button>
             <button
               type="submit"
-              disabled={saving || uploading}
+              disabled={saving || isUploading}
               className="border border-white bg-white px-6 py-2.5 text-xs font-medium text-[#050505] hover:bg-zinc-200 disabled:opacity-50"
             >
               {saving ? 'Saving...' : editing.id ? 'Save Changes' : 'Create Project'}
@@ -648,7 +754,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-16 shrink-0 overflow-hidden bg-zinc-950">
-                        {project.thumbnail ? (
+                        {project.thumbnail && project.thumbnail.storageAvailable !== false ? (
                           project.thumbnail.kind === 'video' ? (
                             <video src={project.thumbnail.previewUrl} muted className="h-full w-full object-cover" />
                           ) : (

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
-import type { MediaAsset, SiteSettings } from '../../types.ts';
+import { uploadMediaFile } from '../../lib/upload.ts';
+import type { SiteSettings } from '../../types.ts';
 
 interface WebsiteSettingsPanelProps {
   token: string;
@@ -17,6 +18,7 @@ export const WebsiteSettingsPanel: React.FC<WebsiteSettingsPanelProps> = ({
   const [form, setForm] = useState<SiteSettings>(initialSettings);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<'logo' | 'hero' | null>(null);
+  const [uploadPct, setUploadPct] = useState<number>(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -29,19 +31,14 @@ export const WebsiteSettingsPanel: React.FC<WebsiteSettingsPanelProps> = ({
   const handleAssetUpload = async (file: File | undefined, slot: 'logo' | 'hero') => {
     if (!file) return;
     setUploadingKey(slot);
+    setUploadPct(0);
     setError(null);
     setMessage(null);
     try {
-      const fd = new FormData();
-      fd.append('files', file);
-      fd.append('isPublicAsset', 'true');
-      const uploaded = await apiRequest<{ media: MediaAsset[] }>(
-        '/api/admin/media/upload',
-        { method: 'POST', body: fd },
-        token
-      );
-      const asset = uploaded.media[0];
-      if (!asset) throw new Error('Upload returned no media file.');
+      const asset = await uploadMediaFile(file, token, {
+        isPublicAsset: true,
+        onProgress: (pct) => setUploadPct(pct),
+      });
       if (slot === 'logo') {
         setForm((prev) => ({ ...prev, logoMediaId: asset.id, logoUrl: asset.previewUrl }));
       } else {
@@ -52,11 +49,12 @@ export const WebsiteSettingsPanel: React.FC<WebsiteSettingsPanelProps> = ({
           heroBannerKind: asset.kind,
         }));
       }
-      setMessage('Asset uploaded. Click Save Website Settings to publish live.');
+      setMessage('Asset permanently stored. Click Save Website Settings to publish live.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to upload asset.');
     } finally {
       setUploadingKey(null);
+      setUploadPct(0);
     }
   };
 
@@ -154,7 +152,7 @@ export const WebsiteSettingsPanel: React.FC<WebsiteSettingsPanelProps> = ({
               className="inline-flex items-center gap-1.5 border border-zinc-700 px-3 py-2 text-xs text-white hover:border-white"
             >
               <Upload className="h-3.5 w-3.5" />
-              <span>{uploadingKey === 'logo' ? 'Uploading...' : 'Upload'}</span>
+              <span>{uploadingKey === 'logo' ? `${uploadPct}%` : 'Upload'}</span>
             </button>
             {form.logoUrl && (
               <button
@@ -198,7 +196,7 @@ export const WebsiteSettingsPanel: React.FC<WebsiteSettingsPanelProps> = ({
               className="inline-flex items-center gap-1.5 border border-zinc-700 px-3 py-2 text-xs text-white hover:border-white"
             >
               <Upload className="h-3.5 w-3.5" />
-              <span>{uploadingKey === 'hero' ? 'Uploading...' : 'Upload'}</span>
+              <span>{uploadingKey === 'hero' ? `${uploadPct}%` : 'Upload'}</span>
             </button>
             {form.heroBannerUrl && (
               <button

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Check,
+  Cloud,
   ExternalLink,
   FolderKanban,
   LayoutDashboard,
   LogOut,
   Pencil,
   Plus,
+  RefreshCw,
   Settings,
   Tag,
   Trash2,
@@ -17,7 +20,7 @@ import { ProjectManager } from '../components/admin/ProjectManager.tsx';
 import { WebsiteSettingsPanel } from '../components/admin/WebsiteSettingsPanel.tsx';
 import { useStudio } from '../context/StudioContext.tsx';
 import { apiRequest, formatDate } from '../lib/api.ts';
-import type { AdminOverviewStats, Category, Project, SiteSettings } from '../types.ts';
+import type { AdminOverviewStats, Category, MigrationReport, Project, SiteSettings } from '../types.ts';
 
 type AdminTab = 'overview' | 'projects' | 'categories' | 'website';
 
@@ -35,6 +38,8 @@ export const AdminDashboardPage: React.FC = () => {
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editingCatName, setEditingCatName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [migrating, setMigrating] = useState(false);
+  const [migrationReport, setMigrationReport] = useState<MigrationReport | null>(null);
 
   const loadAll = useCallback(async (token: string) => {
     const [ov, prj, cat, setRes] = await Promise.all([
@@ -84,6 +89,26 @@ export const AdminDashboardPage: React.FC = () => {
   const handleLogout = async () => {
     await logoutAdmin();
     navigate('/', { replace: true });
+  };
+
+  const handleMigrateLocal = async () => {
+    if (!adminToken || migrating) return;
+    setMigrating(true);
+    setError(null);
+    setMigrationReport(null);
+    try {
+      const report = await apiRequest<MigrationReport>(
+        '/api/admin/media/migrate-local',
+        { method: 'POST' },
+        adminToken
+      );
+      setMigrationReport(report);
+      await handleRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to migrate local files.');
+    } finally {
+      setMigrating(false);
+    }
   };
 
   const handleCreateCategory = async (e: React.FormEvent) => {
@@ -239,6 +264,76 @@ export const AdminDashboardPage: React.FC = () => {
                     <p className="mt-2 font-mono-tabular text-2xl font-medium text-white">{kpi.value}</p>
                   </div>
                 ))}
+              </div>
+
+              {/* Storage Status & Migration Panel (Admin-only) */}
+              <div className="border border-zinc-900 bg-[#0A0A0C] p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+                    <div>
+                      <h2 className="font-display text-base text-white">
+                        {overview.storageMode === 'supabase'
+                          ? `Permanent Cloud Storage — Supabase (${overview.storageBucket || 'thedit-private-media'})`
+                          : 'Local Preview Storage'}
+                      </h2>
+                      <p className="mt-1 text-xs text-zinc-500">
+                        {overview.storageMode === 'supabase'
+                          ? 'Uploaded media and project records persist permanently in Supabase and stream across all devices.'
+                          : 'Running in local preview mode. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Netlify for permanent cross-device storage.'}
+                      </p>
+                    </div>
+                  </div>
+                  {overview.storageMode === 'supabase' && (overview.localFilesPendingMigration ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void handleMigrateLocal()}
+                      disabled={migrating}
+                      className="inline-flex shrink-0 items-center gap-2 border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs text-zinc-100 transition-colors hover:border-white hover:bg-white hover:text-[#050505] disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${migrating ? 'animate-spin' : ''}`} />
+                      <span>
+                        {migrating
+                          ? 'Migrating…'
+                          : `Migrate Local Files (${overview.localFilesPendingMigration})`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {(overview.missingMediaCount ?? 0) > 0 && (
+                  <div className="mt-4 flex items-start gap-2.5 border border-zinc-800 bg-[#050505] px-4 py-3 text-xs text-zinc-300">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+                    <span>
+                      {overview.missingMediaCount} media {overview.missingMediaCount === 1 ? 'file is' : 'files are'} unavailable in storage. Open the Projects tab to re-upload the original {overview.missingMediaCount === 1 ? 'file' : 'files'}.
+                    </span>
+                  </div>
+                )}
+
+                {migrationReport && (
+                  <div className="mt-4 space-y-2 border-t border-zinc-900 pt-4 text-xs text-zinc-300">
+                    <div className="flex flex-wrap gap-6 font-mono-tabular">
+                      <span>Migrated: <strong className="text-white">{migrationReport.migrated}</strong></span>
+                      <span>Skipped: <strong className="text-white">{migrationReport.skipped}</strong></span>
+                      <span>Missing: <strong className="text-white">{migrationReport.missing.length}</strong></span>
+                      <span>Errors: <strong className="text-white">{migrationReport.errors.length}</strong></span>
+                    </div>
+                    {migrationReport.missing.length > 0 && (
+                      <ul className="space-y-1 text-[11px] text-zinc-500">
+                        {migrationReport.missing.map((item) => (
+                          <li key={item.id}>Missing — {item.filename}: {item.reason}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {migrationReport.errors.length > 0 && (
+                      <ul className="space-y-1 text-[11px] text-zinc-400">
+                        {migrationReport.errors.map((item) => (
+                          <li key={item.id}>Error — {item.filename}: {item.error}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 14-day Visitor Chart */}

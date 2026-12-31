@@ -14,6 +14,26 @@ export interface MediaAsset {
   previewUrl: string;
   watermarkedUrl: string;
   originalUrl?: string;
+  storageBackend?: 'supabase' | 'local';
+  storageAvailable?: boolean;
+}
+
+export interface SignedUploadInit {
+  mode: 'supabase' | 'local';
+  mediaId?: string;
+  objectPath?: string;
+  signedUrl?: string;
+  token?: string;
+  mimeType?: string;
+  isPublicAsset?: boolean;
+}
+
+export interface MigrationReport {
+  storageMode: 'supabase' | 'local';
+  migrated: number;
+  skipped: number;
+  missing: Array<{ id: string; filename: string; reason: string }>;
+  errors: Array<{ id: string; filename: string; error: string }>;
 }
 
 export interface Category {
@@ -105,6 +125,10 @@ export interface AdminOverviewStats {
   unreadInquiries: number;
   dailyVisits: DailyVisitPoint[];
   recentProjects: Project[];
+  storageMode: 'supabase' | 'local';
+  storageBucket?: string;
+  localFilesPendingMigration?: number;
+  missingMediaCount?: number;
 }
 
 export interface AdminAuthStatus {
@@ -112,6 +136,7 @@ export interface AdminAuthStatus {
   envConfigured: boolean;
   authenticated: boolean;
   username?: string;
+  storageMode?: 'supabase' | 'local';
 }
 
 export interface ProjectDetailResponse {
